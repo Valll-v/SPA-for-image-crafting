@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-студия</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #1c2333;
+    --muted: #6b7280;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --border: #e2e5ea;
+    --error: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); margin: 0 0 24px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .drop {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 32px;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop.dragover { border-color: var(--accent); background: #eef2ff; }
+  .drop img { max-width: 100%; max-height: 280px; border-radius: 8px; display: block; margin: 0 auto; }
+  .drop .hint { margin-top: 10px; font-size: .85rem; }
+  textarea, input[type=text] {
+    width: 100%;
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font: inherit;
+  }
+  textarea { resize: vertical; min-height: 72px; }
+  textarea:focus, input[type=text]:focus, select:focus {
+    outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent;
+  }
+  select {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font: inherit;
+    background: var(--card);
+  }
+  button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: 14px;
+    padding: 12px 24px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: var(--accent-hover); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .error { color: var(--error); margin-top: 12px; display: none; }
+  .results { display: none; gap: 16px; grid-template-columns: 1fr 1fr; }
+  .results.show { display: grid; }
+  .results.single { grid-template-columns: 1fr; }
+  .results figure { margin: 0; }
+  .results img, .results video { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+  .results figcaption { font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+  .download { display: inline-block; margin-top: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
+  .spinner {
+    display: none;
+    margin-top: 14px;
+    color: var(--muted);
+    align-items: center;
+    gap: 10px;
+  }
+  .spinner.show { display: flex; }
+  .spinner::before {
+    content: "";
+    width: 18px; height: 18px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 8px 18px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0;
+  }
+  .tab:hover:not(.active) { background: #eef0f4; }
+  .tab.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: #ffffff;
+  }
+  .source-row { display: flex; gap: 18px; margin-bottom: 14px; color: var(--muted); flex-wrap: wrap; }
+  .source-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .char-check {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; margin-top: 6px;
+    border: 1px solid var(--border); border-radius: 10px;
+    cursor: pointer;
+  }
+  .char-check:has(input:checked) { border-color: var(--accent); background: #eef2ff; }
+  .char-check img {
+    width: 40px; height: 40px; object-fit: cover;
+    border-radius: 8px; border: 1px solid var(--border);
+  }
+  .char-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .char-item:last-child { border-bottom: 0; }
+  .char-item .thumbs { display: flex; gap: 6px; }
+  .char-item .thumbs img {
+    width: 48px; height: 48px; object-fit: cover;
+    border-radius: 8px; border: 1px solid var(--border);
+  }
+  .char-item .name { font-weight: 600; flex: 1; }
+  /* второстепенная кнопка: светлый фон, тёмный текст — читается в любом браузере */
+  .del {
+    margin: 0; padding: 8px 14px;
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .del:hover:not(:disabled) { background: #eef0f4; }
+  .char-item .del { color: var(--error); }
+  .char-item .del:hover:not(:disabled) { background: #fef2f2; }
+  .vid-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .vid-item:last-child { border-bottom: 0; }
+  .vid-item .prompt { font-weight: 600; margin-bottom: 4px; }
+  .vid-item .meta { font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
+  .vid-item video { max-width: 420px; width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    font-size: .8rem; font-weight: 600;
+  }
+  .chat-log {
+    max-height: 55vh; overflow-y: auto;
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; margin-top: 12px; background: var(--bg);
+  }
+  .msg { padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; max-width: 85%; white-space: pre-wrap; }
+  .msg.user { background: #e0e7ff; margin-left: auto; }
+  .msg.bot { background: var(--card); border: 1px solid var(--border); }
+  .chat-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px; }
+  .chat-row textarea { margin-top: 0; min-height: 52px; }
+  .chat-row button { margin-top: 0; white-space: nowrap; }
+  details.sys summary { cursor: pointer; color: var(--muted); font-weight: 600; margin-top: 4px; }
+  .badge.done { background: #dcfce7; color: #166534; }
+  .badge.active { background: #e0e7ff; color: #3730a3; }
+  .badge.failed { background: #fee2e2; color: #b91c1c; }
+  .muted { color: var(--muted); }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="appTitle">AI-студия</h1>
+  <p class="subtitle" id="subtitle">Загрузите картинку, опишите изменения — нейросеть отредактирует её.</p>
+
+  <div class="tabs">
+    <button class="tab active" id="tabImage">Картинка</button>
+    <button class="tab" id="tabVideo">Видео</button>
+    <button class="tab" id="tabChars">Персонажи</button>
+    <button class="tab" id="tabVideos">Мои видео</button>
+    <button class="tab" id="tabPrompt">Промпт</button>
+    <button class="tab" id="tabChat">Чат</button>
+  </div>
+
+  <div class="card" id="editorCard">
+    <div class="source-row" id="sourceRow" style="display:none">
+      <label><input type="radio" name="src" value="photo" checked> Оживить фото</label>
+      <label><input type="radio" name="src" value="char"> С персонажем</label>
+      <label><input type="radio" name="src" value="edit"> Замена в видео</label>
+    </div>
+    <div class="drop" id="drop">
+      <span id="dropText">Перетащите картинку сюда или нажмите для выбора<br>
+        <span class="hint" data-hint-image>PNG, JPEG, WebP</span></span>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+    <div class="drop" id="vdrop" style="display:none">
+      <span>Перетащите видео сюда или нажмите для выбора<br>
+        <span class="hint" data-hint-video>MP4, WebM, MOV</span></span>
+      <input type="file" id="vfile" accept="video/mp4,video/webm,video/quicktime" hidden>
+    </div>
+    <div id="charPick" style="display:none">
+      <div class="muted" id="charPickTitle" style="margin-top:12px; display:none">Кого вставить в видео (необязательно):</div>
+      <div id="charChecks"></div>
+      <div class="muted" id="charPickHint" style="margin-top:8px; font-size:.85rem"></div>
+    </div>
+    <div id="durationRow" style="display:none; margin-top:12px">
+      <label class="muted" for="duration">Длительность:</label>
+      <select id="duration" style="width:auto; margin-top:6px; margin-left:8px"></select>
+      <span class="muted" id="durationHint" style="font-size:.85rem; margin-left:8px">чем длиннее — тем дороже (цена за секунду)</span>
+    </div>
+    <div id="videoExtras" style="display:none; margin-top:12px">
+      <input type="number" id="seedInp" placeholder="Seed (пусто — случайный)" min="1"
+             style="width:240px; margin-top:0; padding:12px; border:1px solid var(--border); border-radius:10px; font:inherit">
+      <span class="muted" style="font-size:.85rem; margin-left:8px">одинаковый seed + промпт = воспроизводимый результат</span>
+      <textarea id="negPrompt" style="min-height:48px; margin-top:10px"
+                placeholder="Чего не должно быть в кадре (negative prompt): например — другие люди, резкие движения, смена сцены"></textarea>
+    </div>
+    <textarea id="prompt" placeholder="Например: сделай фон закатным, в стиле акварели"></textarea>
+    <button id="go" disabled>Отредактировать</button>
+    <div class="spinner" id="spinner"><span id="spinnerText"></span></div>
+    <div class="error" id="error"></div>
+  </div>
+
+  <div class="card results" id="results">
+    <figure id="origFig">
+      <figcaption>Оригинал</figcaption>
+      <img id="origImg" alt="Оригинал">
+    </figure>
+    <figure>
+      <figcaption id="resultCap">Результат</figcaption>
+      <img id="resultImg" alt="Результат">
+      <video id="resultVideo" controls loop style="display:none"></video>
+      <a class="download" id="download" download="edited.png">Скачать результат</a>
+    </figure>
+  </div>
+
+  <div class="card" id="charsCard" style="display:none">
+    <h2>Новый персонаж</h2>
+    <p class="muted" style="margin:0">Загрузите 1–5 чётких фото одного человека в разных ракурсах —
+      нейросеть будет использовать их как референсы при генерации видео.</p>
+    <input type="text" id="charName" placeholder="Имя персонажа">
+    <input type="file" id="charFiles" accept="image/png,image/jpeg,image/webp" multiple
+           style="margin-top:12px; display:block">
+    <button id="charCreate">Создать персонажа</button>
+    <div class="error" id="charError"></div>
+  </div>
+
+  <div class="card" id="charListCard" style="display:none">
+    <h2>Мои персонажи</h2>
+    <div id="charList" class="muted">Загрузка…</div>
+  </div>
+
+  <div class="card" id="videosCard" style="display:none">
+    <h2>Мои видео</h2>
+    <div id="videoList" class="muted">Загрузка…</div>
+  </div>
+
+  <div class="card" id="chatCard" style="display:none">
+    <h2>Чат</h2>
+    <details class="sys">
+      <summary>Характер собеседника (системный промпт)</summary>
+      <textarea id="chatSystem" style="min-height:80px"
+                placeholder="Опишите, каким должен быть собеседник — тон, манера, роль. Пусто — обычный ассистент. Сохраняется в браузере."></textarea>
+      <button class="del" id="chatSysSave">Сохранить характер</button>
+      <span class="muted" id="chatSysInfo" style="margin-left:10px; font-size:.85rem"></span>
+    </details>
+    <div class="chat-log" id="chatLog"></div>
+    <div style="display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap">
+      <button class="del" id="chatAttachImg">📎 Картинки</button>
+      <button class="del" id="chatAttachVid">🎬 Видео</button>
+      <input type="file" id="chatImages" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      <input type="file" id="chatVideo" accept="video/mp4,video/webm,video/quicktime" hidden>
+      <span class="muted" id="chatAttachInfo" style="font-size:.85rem"></span>
+      <button class="del" id="chatAttachClear" style="display:none">Убрать вложения</button>
+      <label class="muted" style="font-size:.85rem; margin-left:auto">
+        Память:
+        <select id="chatDepth" style="width:auto; margin:0 0 0 6px; padding:6px 10px">
+          <option value="4">4 сообщения</option>
+          <option value="6">6 сообщений</option>
+          <option value="10" selected>10 сообщений</option>
+          <option value="20">20 сообщений</option>
+        </select>
+      </label>
+    </div>
+    <div class="chat-row">
+      <textarea id="chatInput" placeholder="Сообщение… (Enter — отправить, Shift+Enter — перенос строки)"></textarea>
+      <button id="chatSend">Отправить</button>
+    </div>
+    <div class="spinner" id="chatSpinner"><span>Печатает…</span></div>
+    <div class="error" id="chatError"></div>
+    <button class="del" id="chatClear" style="margin-top:12px">Очистить переписку</button>
+  </div>
+
+  <div class="card" id="promptCard" style="display:none">
+    <h2>Составить промпт</h2>
+    <p class="muted" style="margin:0">Опишите идею своими словами и/или приложите
+      референсы — нейросеть соберёт детальный промпт для генерации.</p>
+    <textarea id="pIdea" placeholder="Например: хочу ролик, где мы вдвоём танцуем на кухне, тёплый вечерний свет"></textarea>
+    <div style="margin-top:12px">
+      <label class="muted" data-hint-prompt-images>Картинки-референсы:</label>
+      <div style="display:flex; align-items:center; gap:10px; margin-top:6px; flex-wrap:wrap">
+        <input type="file" id="pImages" accept="image/png,image/jpeg,image/webp" multiple>
+        <button class="del" id="pImagesClear">Очистить</button>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label class="muted">Видео-референс (разберём на раскадровку):</label>
+      <div style="display:flex; align-items:center; gap:10px; margin-top:6px; flex-wrap:wrap">
+        <input type="file" id="pVideo" accept="video/mp4,video/webm,video/quicktime">
+        <button class="del" id="pVideoClear">Очистить</button>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label class="muted">Образец голоса (опишем тембр и добавим в промпт):</label>
+      <div style="display:flex; align-items:center; gap:10px; margin-top:6px; flex-wrap:wrap">
+        <input type="file" id="pVoice" accept="audio/*">
+        <button class="del" id="pVoiceRec">🎙 Записать</button>
+        <button class="del" id="pVoiceClear">Очистить</button>
+      </div>
+      <div class="muted" id="pVoiceInfo" style="font-size:.85rem; margin-top:6px"></div>
+    </div>
+    <button id="pGo">Составить промпт</button>
+    <div class="spinner" id="pSpinner"><span>Составляем промпт…</span></div>
+    <div class="error" id="pError"></div>
+    <div id="pResultWrap" style="display:none">
+      <textarea id="pResult" style="min-height:120px"></textarea>
+      <button id="pCopy" class="del">Скопировать</button>
+      <button id="pUse" class="del" style="margin-left:8px">Использовать в видео</button>
+      <button id="pRefine" class="del" style="margin-left:8px">Дополнить и пересобрать</button>
+    </div>
+  </div>
+  <p class="muted" id="modelsInfo" style="font-size:.8rem; text-align:center"></p>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  function describeError(data, status) {
+    const d = data && data.detail;
+    if (typeof d === 'string') return d;
+    if (Array.isArray(d) && d.length) {          // ошибки валидации FastAPI
+      return d.map(x => `${(x.loc || []).slice(-1)[0]}: ${x.msg}`).join('; ');
+    }
+    return 'Сервер вернул ошибку ' + status;
+  }
+  const drop = $('drop'), fileInput = $('file'), promptEl = $('prompt'), goBtn = $('go');
+  const spinner = $('spinner'), spinnerText = $('spinnerText'), errorEl = $('error');
+  const results = $('results'), origFig = $('origFig'), origImg = $('origImg');
+  const resultImg = $('resultImg'), resultVideo = $('resultVideo'), download = $('download');
+  const subtitle = $('subtitle'), sourceRow = $('sourceRow'), charPick = $('charPick');
+  const charChecks = $('charChecks'), charPickHint = $('charPickHint');
+  // лимиты приходят с сервера (/api/config), чтобы настройки жили в .env
+  let CFG = {
+    maxImageMb: 10, maxVideoMb: 30, maxCharacterPhotos: 5,
+    maxCharactersPerVideo: 3, maxPromptImages: 4, models: {},
+  };
+  const MAX_CHARS_PER_VIDEO = () => CFG.maxCharactersPerVideo;
+
+  async function loadConfig() {
+    try {
+      CFG = Object.assign(CFG, await (await fetch('/api/config')).json());
+    } catch { /* останутся значения по умолчанию */ }
+    document.querySelectorAll('[data-hint-image]').forEach(el =>
+      el.textContent = `PNG, JPEG, WebP — до ${CFG.maxImageMb} МБ`);
+    document.querySelectorAll('[data-hint-video]').forEach(el =>
+      el.textContent = `MP4, WebM, MOV — до ${CFG.maxVideoMb} МБ, короткий клип`);
+    document.querySelectorAll('[data-hint-photos]').forEach(el =>
+      el.textContent = `Загрузите 1–${CFG.maxCharacterPhotos} чётких фото одного человека `
+        + 'в разных ракурсах — нейросеть будет использовать их как референсы при генерации видео.');
+    document.querySelectorAll('[data-hint-prompt-images]').forEach(el =>
+      el.textContent = `Картинки-референсы (до ${CFG.maxPromptImages}):`);
+    if (CFG.title) {
+      document.title = CFG.title;
+      $('appTitle').textContent = CFG.title;
+    }
+    const m = CFG.models || {};
+    const info = $('modelsInfo');
+    if (info && m.video) {
+      info.textContent = `Модели: картинки — ${m.image}, видео — ${m.video}, `
+        + `персонажи — ${m.reference}, промпты — ${m.prompt}, чат — ${m.chat}`;
+    }
+  }
+
+  const selectedCharIds = () =>
+    [...charChecks.querySelectorAll('input:checked')].map(i => i.value);
+  const tabs = { image: $('tabImage'), video: $('tabVideo'), chars: $('tabChars'), videos: $('tabVideos'), prompt: $('tabPrompt'), chat: $('tabChat') };
+
+  const durationEl = $('duration');
+
+  function fillDurations(withSourceOption) {
+    const prev = durationEl.value;
+    durationEl.innerHTML = '';
+    if (withSourceOption) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'как в исходнике';
+      durationEl.appendChild(opt);
+    }
+    for (let s = 2; s <= 15; s++) {
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = s + ' сек';
+      durationEl.appendChild(opt);
+    }
+    durationEl.value = [...durationEl.options].some(o => o.value === prev)
+      ? prev
+      : (withSourceOption ? '' : '5');
+  }
+
+  let selectedFile = null;
+  let selectedVideo = null;
+  let mode = 'image';        // image | video | chars | videos
+  let videoSource = 'photo'; // photo | char | edit
+  let charsCache = [];
+  const vdrop = $('vdrop'), vfileInput = $('vfile');
+
+  function setMode(m) {
+    mode = m;
+    for (const [k, el] of Object.entries(tabs)) el.classList.toggle('active', k === m);
+    $('editorCard').style.display = (m === 'image' || m === 'video') ? '' : 'none';
+    $('charsCard').style.display = m === 'chars' ? '' : 'none';
+    $('charListCard').style.display = m === 'chars' ? '' : 'none';
+    $('videosCard').style.display = m === 'videos' ? '' : 'none';
+    $('promptCard').style.display = m === 'prompt' ? '' : 'none';
+    $('chatCard').style.display = m === 'chat' ? '' : 'none';
+    sourceRow.style.display = m === 'video' ? '' : 'none';
+    results.classList.remove('show');
+    hideError();
+    subtitle.textContent = {
+      image: 'Загрузите картинку, опишите изменения — нейросеть отредактирует её.',
+      video: 'Сделайте видео из фото или с вашим персонажем.',
+      chars: 'Персонаж — набор ваших фото, по которым нейросеть узнаёт вас в видео.',
+      videos: 'Все сгенерированные видео.',
+      prompt: 'Идея + референсы → детальный промпт для генерации.',
+      chat: 'Разговор с нейросетью. Характер задаётся системным промптом.',
+    }[m];
+    if (m === 'chars') loadCharacters();
+    if (m === 'videos') loadVideos();
+    applySource();
+  }
+
+  function applySource() {
+    const useChar = mode === 'video' && videoSource === 'char';
+    const useEdit = mode === 'video' && videoSource === 'edit';
+    drop.style.display = (useChar || useEdit) ? 'none' : '';
+    vdrop.style.display = useEdit ? '' : 'none';
+    charPick.style.display = (useChar || useEdit) ? '' : 'none';
+    $('charPickTitle').style.display = useEdit ? '' : 'none';
+    $('durationRow').style.display = mode === 'video' ? '' : 'none';
+    $('videoExtras').style.display = mode === 'video' ? '' : 'none';
+    if (mode === 'video') fillDurations(useEdit);
+    if (useChar || useEdit) loadCharacters();
+    goBtn.textContent = mode === 'image' ? 'Отредактировать'
+      : (useEdit ? 'Переделать видео' : 'Сгенерировать видео');
+    promptEl.placeholder = mode === 'image'
+      ? 'Например: сделай фон закатным, в стиле акварели'
+      : (useChar
+        ? 'Опишите сцену и каждого участника: «слева мужчина (первый референс) жмёт руку женщине справа (второй референс)»'
+        : (useEdit
+          ? 'Например: замени рыжего парня на человека с референсного фото'
+          : 'Например: камера медленно приближается, человек улыбается'));
+    updateButton();
+  }
+
+  document.querySelectorAll('input[name=src]').forEach(r =>
+    r.addEventListener('change', () => { videoSource = r.value; applySource(); }));
+
+  function updateButton() {
+    const hasPrompt = !!promptEl.value.trim();
+    const nChars = selectedCharIds().length;
+    let ok;
+    if (mode === 'video' && videoSource === 'char') {
+      ok = nChars >= 1 && nChars <= MAX_CHARS_PER_VIDEO();
+    } else if (mode === 'video' && videoSource === 'edit') {
+      ok = !!selectedVideo && nChars <= MAX_CHARS_PER_VIDEO();
+    } else {
+      ok = !!selectedFile;
+    }
+    goBtn.disabled = !hasPrompt || !ok;
+  }
+
+  function showError(msg, el) { (el || errorEl).textContent = msg; (el || errorEl).style.display = 'block'; }
+  function hideError() { errorEl.style.display = 'none'; $('charError').style.display = 'none'; }
+
+  function setFile(file) {
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      showError('Поддерживаются только PNG, JPEG и WebP');
+      return;
+    }
+    if (file.size > CFG.maxImageMb * 1024 * 1024) {
+      showError(`Файл больше ${CFG.maxImageMb} МБ`); return;
+    }
+    hideError();
+    selectedFile = file;
+    const url = URL.createObjectURL(file);
+    drop.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = url;
+    drop.appendChild(img);
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = 'Нажмите, чтобы выбрать другую картинку';
+    drop.appendChild(hint);
+    drop.appendChild(makeClearBtn(clearImage));
+    origImg.src = url;
+    updateButton();
+  }
+
+  function makeClearBtn(onClear) {
+    const btn = document.createElement('button');
+    btn.className = 'del';
+    btn.style.marginTop = '10px';
+    btn.textContent = 'Убрать файл';
+    btn.addEventListener('click', e => { e.stopPropagation(); onClear(); });
+    return btn;
+  }
+
+  function clearImage() {
+    selectedFile = null;
+    fileInput.value = '';
+    drop.innerHTML = '<span>Перетащите картинку сюда или нажмите для выбора<br>'
+      + '<span class="hint" data-hint-image>PNG, JPEG, WebP</span></span>';
+    origImg.removeAttribute('src');
+    hideError();
+    updateButton();
+  }
+
+  function clearVideo() {
+    selectedVideo = null;
+    vfileInput.value = '';
+    vdrop.innerHTML = '<span>Перетащите видео сюда или нажмите для выбора<br>'
+      + '<span class="hint" data-hint-video>MP4, WebM, MOV</span></span>';
+    hideError();
+    updateButton();
+  }
+
+  function setVideoFile(file) {
+    if (!file) return;
+    if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)) {
+      showError('Поддерживаются видео MP4, WebM и MOV'); return;
+    }
+    if (file.size > CFG.maxVideoMb * 1024 * 1024) {
+      showError(`Видео больше ${CFG.maxVideoMb} МБ`); return;
+    }
+    hideError();
+    selectedVideo = file;
+    vdrop.innerHTML = '';
+    const player = document.createElement('video');
+    player.src = URL.createObjectURL(file);
+    player.controls = true;
+    player.muted = true;
+    player.style.maxHeight = '280px';
+    player.style.maxWidth = '100%';
+    player.style.borderRadius = '8px';
+    vdrop.appendChild(player);
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = 'Нажмите вне плеера, чтобы выбрать другое видео';
+    vdrop.appendChild(hint);
+    vdrop.appendChild(makeClearBtn(clearVideo));
+    updateButton();
+  }
+
+  drop.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
+  vdrop.addEventListener('click', e => { if (e.target.tagName !== 'VIDEO') vfileInput.click(); });
+  vfileInput.addEventListener('change', () => setVideoFile(vfileInput.files[0]));
+  ['dragover', 'dragenter'].forEach(ev =>
+    vdrop.addEventListener(ev, e => { e.preventDefault(); vdrop.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(ev =>
+    vdrop.addEventListener(ev, e => { e.preventDefault(); vdrop.classList.remove('dragover'); }));
+  vdrop.addEventListener('drop', e => setVideoFile(e.dataTransfer.files[0]));
+  promptEl.addEventListener('input', updateButton);
+  tabs.image.addEventListener('click', () => setMode('image'));
+  tabs.video.addEventListener('click', () => setMode('video'));
+  tabs.chars.addEventListener('click', () => setMode('chars'));
+  tabs.videos.addEventListener('click', () => setMode('videos'));
+  tabs.prompt.addEventListener('click', () => setMode('prompt'));
+  tabs.chat.addEventListener('click', () => setMode('chat'));
+
+  // ---- чат ----
+
+  let chatHistory = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+  $('chatSystem').value = localStorage.getItem('chatSystem') || '';
+
+  function renderChat() {
+    const log = $('chatLog');
+    log.innerHTML = '';
+    if (!chatHistory.length) {
+      log.innerHTML = '<div class="muted">Пока пусто — напишите первое сообщение.</div>';
+      return;
+    }
+    for (const m of chatHistory) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + (m.role === 'user' ? 'user' : 'bot');
+      div.textContent = m.content;
+      log.appendChild(div);
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+  renderChat();
+  loadConfig();
+
+  $('chatDepth').value = localStorage.getItem('chatDepth') || '10';
+  $('chatDepth').addEventListener('change', () =>
+    localStorage.setItem('chatDepth', $('chatDepth').value));
+
+  $('chatSysSave').addEventListener('click', () => {
+    localStorage.setItem('chatSystem', $('chatSystem').value);
+    $('chatSysInfo').textContent = 'Сохранено';
+    setTimeout(() => { $('chatSysInfo').textContent = ''; }, 1500);
+  });
+
+  $('chatClear').addEventListener('click', () => {
+    chatHistory = [];
+    localStorage.removeItem('chatHistory');
+    $('chatError').style.display = 'none';
+    renderChat();
+  });
+
+  function chatAttachCount() {
+    return $('chatImages').files.length + ($('chatVideo').files[0] ? 1 : 0);
+  }
+
+  function updateAttachInfo() {
+    const imgs = $('chatImages').files.length;
+    const vid = $('chatVideo').files[0];
+    const bits = [];
+    if (imgs) bits.push(`${imgs} картин${imgs === 1 ? 'ка' : 'ки'}`);
+    if (vid) bits.push('видео «' + vid.name + '» (разберём на кадры)');
+    $('chatAttachInfo').textContent = bits.length ? 'Прикреплено: ' + bits.join(', ') : '';
+    $('chatAttachClear').style.display = bits.length ? '' : 'none';
+  }
+
+  $('chatAttachImg').addEventListener('click', () => $('chatImages').click());
+  $('chatAttachVid').addEventListener('click', () => $('chatVideo').click());
+  $('chatImages').addEventListener('change', updateAttachInfo);
+  $('chatVideo').addEventListener('change', updateAttachInfo);
+  $('chatAttachClear').addEventListener('click', () => {
+    $('chatImages').value = '';
+    $('chatVideo').value = '';
+    updateAttachInfo();
+  });
+
+  async function sendChat() {
+    const input = $('chatInput');
+    const text = input.value.trim();
+    const nAttach = chatAttachCount();
+    if (!text && !nAttach) return;
+    $('chatError').style.display = 'none';
+
+    const shown = text + (nAttach ? `\n[вложений: ${nAttach}]` : '');
+    chatHistory.push({ role: 'user', content: shown });
+    renderChat();
+
+    const form = new FormData();
+    // отправляем только хвост истории: она уходит целиком в каждый запрос,
+    // поэтому глубина прямо влияет на цену и время ответа
+    const depth = parseInt($('chatDepth').value, 10) || 10;
+    const forModel = chatHistory.slice(0, -1)
+      .concat([{ role: 'user', content: text || 'Посмотри вложение.' }])
+      .slice(-depth);
+    form.append('messages', JSON.stringify(forModel));
+    form.append('history_limit', depth);
+    form.append('system', $('chatSystem').value);
+    for (const f of $('chatImages').files) form.append('images', f);
+    if ($('chatVideo').files[0]) form.append('video_ref', $('chatVideo').files[0]);
+
+    input.value = '';
+    $('chatImages').value = '';
+    $('chatVideo').value = '';
+    updateAttachInfo();
+    $('chatSend').disabled = true;
+    $('chatSpinner').classList.add('show');
+    if (nAttach) $('chatSpinner').firstElementChild.textContent = 'Смотрит вложения…';
+    try {
+      const resp = await fetch('/api/chat', { method: 'POST', body: form });
+      if (!resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        throw new Error(describeError(data, resp.status));
+      }
+      // ответ приходит потоком — показываем по мере генерации
+      chatHistory.push({ role: 'assistant', content: '' });
+      renderChat();
+      const bubble = $('chatLog').lastElementChild;
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let acc = '';
+      $('chatSpinner').classList.remove('show');
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        acc += decoder.decode(value, { stream: true });
+        chatHistory[chatHistory.length - 1].content = acc;
+        bubble.textContent = acc;
+        $('chatLog').scrollTop = $('chatLog').scrollHeight;
+      }
+      if (!acc.trim()) {
+        chatHistory.pop();
+        renderChat();
+        throw new Error('Пустой ответ модели');
+      }
+      localStorage.setItem('chatHistory', JSON.stringify(chatHistory.slice(-40)));
+    } catch (e) {
+      $('chatError').textContent = e instanceof TypeError
+        ? 'Соединение оборвалось — попробуйте ещё раз'
+        : (e.message || 'Не удалось отправить сообщение');
+      $('chatError').style.display = 'block';
+    } finally {
+      $('chatSend').disabled = false;
+      $('chatSpinner').classList.remove('show');
+      $('chatSpinner').firstElementChild.textContent = 'Печатает…';
+      input.focus();
+    }
+  }
+
+  $('chatSend').addEventListener('click', sendChat);
+  $('chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+  });
+
+  // ---- составление промпта ----
+
+  $('pGo').addEventListener('click', async () => {
+    const err = $('pError');
+    err.style.display = 'none';
+    const form = new FormData();
+    const idea = $('pIdea').value.trim();
+    if (idea) form.append('text', idea);
+    for (const f of $('pImages').files) form.append('images', f);
+    if ($('pVideo').files[0]) form.append('video_ref', $('pVideo').files[0]);
+    const voiceBlob = recordedVoice || $('pVoice').files[0];
+    if (voiceBlob) form.append('voice', voiceBlob, voiceBlob.name || 'voice.webm');
+    if (!idea && !$('pImages').files.length && !$('pVideo').files[0] && !voiceBlob) {
+      err.textContent = 'Дайте описание, картинку, видео или аудио';
+      err.style.display = 'block';
+      return;
+    }
+    $('pGo').disabled = true;
+    $('pSpinner').classList.add('show');
+    $('pResultWrap').style.display = 'none';
+    try {
+      const resp = await fetch('/api/prompt', { method: 'POST', body: form });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(describeError(data, resp.status));
+      }
+      $('pResult').value = data.prompt;
+      $('pResultWrap').style.display = '';
+      if (data.voice) $('pVoiceInfo').textContent = 'Голос распознан как: ' + data.voice;
+    } catch (e) {
+      err.textContent = e instanceof TypeError
+        ? 'Соединение с сервером оборвалось (запрос шёл слишком долго). ' +
+          'Модель могла успеть ответить — попробуйте ещё раз или уберите часть референсов.'
+        : (e.message || 'Не удалось составить промпт');
+      err.style.display = 'block';
+    } finally {
+      $('pGo').disabled = false;
+      $('pSpinner').classList.remove('show');
+    }
+  });
+
+  $('pCopy').addEventListener('click', () => {
+    navigator.clipboard.writeText($('pResult').value);
+    $('pCopy').textContent = 'Скопировано!';
+    setTimeout(() => { $('pCopy').textContent = 'Скопировать'; }, 1500);
+  });
+
+  $('pUse').addEventListener('click', () => {
+    setMode('video');
+    promptEl.value = $('pResult').value;
+    updateButton();
+  });
+
+  let recordedVoice = null, voiceRecorder = null;
+
+  $('pVoiceRec').addEventListener('click', async () => {
+    const btn = $('pVoiceRec'), info = $('pVoiceInfo');
+    if (voiceRecorder && voiceRecorder.state === 'recording') {
+      voiceRecorder.stop();
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      info.textContent = 'Нет доступа к микрофону';
+      return;
+    }
+    const chunks = [];
+    voiceRecorder = new MediaRecorder(stream);
+    voiceRecorder.ondataavailable = e => chunks.push(e.data);
+    voiceRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recordedVoice = new Blob(chunks, { type: voiceRecorder.mimeType || 'audio/webm' });
+      $('pVoice').value = '';
+      btn.textContent = '🎙 Записать';
+      info.textContent = `Записано ${(recordedVoice.size / 1024).toFixed(0)} КБ — будет разобрано при составлении промпта`;
+    };
+    voiceRecorder.start();
+    btn.textContent = '⏹ Стоп';
+    info.textContent = 'Идёт запись — скажите несколько фраз (10–30 секунд)…';
+  });
+
+  $('pVoice').addEventListener('change', () => {
+    if ($('pVoice').files[0]) {
+      recordedVoice = null;
+      $('pVoiceInfo').textContent = '';
+    }
+  });
+
+  $('pVoiceClear').addEventListener('click', () => {
+    recordedVoice = null;
+    $('pVoice').value = '';
+    $('pVoiceInfo').textContent = '';
+    $('pError').style.display = 'none';
+  });
+
+  $('pImagesClear').addEventListener('click', () => {
+    $('pImages').value = '';
+    $('pError').style.display = 'none';
+  });
+  $('pVideoClear').addEventListener('click', () => {
+    $('pVideo').value = '';
+    $('pError').style.display = 'none';
+  });
+
+  $('pRefine').addEventListener('click', () => {
+    $('pIdea').value = $('pResult').value + '\n\n';
+    $('pIdea').focus();
+    $('pIdea').setSelectionRange($('pIdea').value.length, $('pIdea').value.length);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // ---- мои видео ----
+
+  const STATUS_BADGE = {
+    completed: ['готово', 'done'],
+    failed: ['ошибка', 'failed'],
+    pending: ['в очереди', 'active'],
+    in_progress: ['генерируется', 'active'],
+  };
+
+  async function loadVideos() {
+    const list = $('videoList');
+    list.textContent = 'Загрузка…';
+    let items = [];
+    try {
+      const resp = await fetch('/api/videos');
+      items = await resp.json();
+    } catch { list.textContent = 'Не удалось загрузить список.'; return; }
+    list.innerHTML = '';
+    if (!items.length) { list.textContent = 'Видео пока нет.'; return; }
+    for (const v of items) {
+      const row = document.createElement('div');
+      row.className = 'vid-item';
+      const prompt = document.createElement('div');
+      prompt.className = 'prompt';
+      prompt.textContent = v.prompt;
+      const [label, cls] = STATUS_BADGE[v.status] || [v.status, 'active'];
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + cls;
+      badge.textContent = label;
+      meta.append(
+        badge,
+        ` · ${new Date(v.created * 1000).toLocaleString('ru-RU')} · ${v.source} · ${v.model}`
+        + (v.seed ? ` · seed: ${v.seed}` : ''),
+      );
+      row.append(prompt, meta);
+      const rep = document.createElement('button');
+      rep.className = 'del';
+      rep.style.marginBottom = '8px';
+      rep.textContent = 'Повторить';
+      rep.addEventListener('click', () => repeatVideo(v));
+      row.append(rep);
+      if (v.status === 'completed') {
+        const player = document.createElement('video');
+        player.controls = true;
+        player.preload = 'none';
+        player.src = `/api/video/${v.id}/file`;
+        const dl = document.createElement('a');
+        dl.className = 'download';
+        dl.href = player.src;
+        dl.download = 'generated.mp4';
+        dl.textContent = 'Скачать';
+        row.append(player, dl, buildVideoPromptPanel(v.id));
+      }
+      list.appendChild(row);
+    }
+  }
+
+  ['dragover', 'dragenter'].forEach(ev =>
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(ev =>
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('dragover'); }));
+  drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+
+  // ---- персонажи ----
+
+  async function loadCharacters() {
+    try {
+      const resp = await fetch('/api/characters');
+      charsCache = await resp.json();
+    } catch { charsCache = []; }
+    const checked = new Set(selectedCharIds());
+    charChecks.innerHTML = '';
+    if (!charsCache.length) {
+      charPickHint.textContent = 'Персонажей пока нет — создайте на вкладке «Персонажи».';
+    } else {
+      charPickHint.textContent =
+        `Выберите до ${MAX_CHARS_PER_VIDEO()} персонажей. При нескольких — референсы делятся поровну (примерно по 3 фото на двоих, по 2 на троих).`;
+      for (const c of charsCache) {
+        const label = document.createElement('label');
+        label.className = 'char-check';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = c.id;
+        cb.checked = checked.has(c.id);
+        cb.addEventListener('change', () => {
+          if (selectedCharIds().length > MAX_CHARS_PER_VIDEO()) {
+            cb.checked = false;
+            showError(`Не больше ${MAX_CHARS_PER_VIDEO()} персонажей на одно видео`);
+          } else hideError();
+          updateButton();
+        });
+        const img = document.createElement('img');
+        img.src = `/api/characters/${c.id}/photo/0`;
+        img.alt = '';
+        const span = document.createElement('span');
+        span.textContent = `${c.name} (${c.photos} фото)`;
+        label.append(cb, img, span);
+        charChecks.appendChild(label);
+      }
+    }
+    renderCharList();
+    updateButton();
+  }
+
+  function renderCharList() {
+    const list = $('charList');
+    list.innerHTML = '';
+    if (!charsCache.length) { list.textContent = 'Персонажей пока нет.'; return; }
+    for (const c of charsCache) {
+      const row = document.createElement('div');
+      row.className = 'char-item';
+      const thumbs = document.createElement('div');
+      thumbs.className = 'thumbs';
+      for (let i = 0; i < Math.min(c.photos, CFG.maxCharacterPhotos); i++) {
+        const img = document.createElement('img');
+        img.src = `/api/characters/${c.id}/photo/${i}`;
+        img.alt = '';
+        thumbs.appendChild(img);
+      }
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = c.name;
+      const del = document.createElement('button');
+      del.className = 'del';
+      del.textContent = 'Удалить';
+      del.addEventListener('click', async () => {
+        if (!confirm(`Удалить персонажа «${c.name}»?`)) return;
+        await fetch('/api/characters/' + c.id, { method: 'DELETE' });
+        loadCharacters();
+      });
+      row.append(thumbs, name, del);
+      list.appendChild(row);
+    }
+  }
+
+  $('charCreate').addEventListener('click', async () => {
+    hideError();
+    const name = $('charName').value.trim();
+    const files = $('charFiles').files;
+    if (!name) { showError('Введите имя персонажа', $('charError')); return; }
+    if (!files.length || files.length > CFG.maxCharacterPhotos) {
+      showError(`Выберите от 1 до ${CFG.maxCharacterPhotos} фотографий`, $('charError')); return;
+    }
+    const form = new FormData();
+    form.append('name', name);
+    for (const f of files) form.append('photos', f);
+    $('charCreate').disabled = true;
+    try {
+      const resp = await fetch('/api/characters', { method: 'POST', body: form });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Ошибка ' + resp.status);
+      }
+      $('charName').value = '';
+      $('charFiles').value = '';
+      loadCharacters();
+    } catch (e) {
+      showError(e.message || 'Не удалось создать персонажа', $('charError'));
+    } finally {
+      $('charCreate').disabled = false;
+    }
+  });
+
+  async function repeatVideo(v) {
+    const kind = v.kind ||
+      (v.source.startsWith('Персонажи') ? 'chars'
+        : v.source.startsWith('Правка') ? 'edit' : 'photo');
+    setMode('video');
+    const srcValue = { chars: 'char', edit: 'edit', photo: 'photo' }[kind];
+    document.querySelector(`input[name=src][value=${srcValue}]`).checked = true;
+    videoSource = srcValue;
+    applySource();
+    promptEl.value = v.prompt;
+    $('seedInp').value = v.seed || '';
+    $('negPrompt').value = v.negative_prompt || '';
+    if (v.duration) durationEl.value = v.duration;
+    if (kind === 'chars') {
+      await loadCharacters();
+      const wanted = new Set(v.character_ids || []);
+      charChecks.querySelectorAll('input').forEach(cb => { cb.checked = wanted.has(cb.value); });
+    } else {
+      showError(kind === 'edit'
+        ? 'Настройки восстановлены — прикрепите исходное видео заново'
+        : 'Настройки восстановлены — прикрепите фото заново');
+    }
+    updateButton();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ---- обратный промпт по видео ----
+
+  function buildVideoPromptPanel(jobId) {
+    const panel = document.createElement('div');
+    panel.style.marginTop = '10px';
+    const btn = document.createElement('button');
+    btn.className = 'del';
+    btn.textContent = 'Промпт по видео';
+    const status = document.createElement('span');
+    status.className = 'muted';
+    status.style.marginLeft = '10px';
+    const result = document.createElement('div');
+    panel.append(btn, status, result);
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      status.textContent = 'Разбираем ролик и пишем промпт…';
+      result.innerHTML = '';
+      try {
+        const resp = await fetch(`/api/video/${jobId}/prompt`, { method: 'POST' });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(typeof data.detail === 'string' ? data.detail : 'Ошибка ' + resp.status);
+        }
+        status.textContent = '';
+        const ta = document.createElement('textarea');
+        ta.value = data.prompt;
+        ta.style.minHeight = '100px';
+        ta.style.marginTop = '10px';
+        const copy = document.createElement('button');
+        copy.className = 'del';
+            copy.textContent = 'Скопировать';
+        copy.addEventListener('click', () => {
+          navigator.clipboard.writeText(ta.value);
+          copy.textContent = 'Скопировано!';
+          setTimeout(() => { copy.textContent = 'Скопировать'; }, 1500);
+        });
+        const use = document.createElement('button');
+        use.className = 'del';
+            use.style.marginLeft = '8px';
+        use.textContent = 'Использовать в видео';
+        use.addEventListener('click', () => {
+          setMode('video');
+          promptEl.value = ta.value;
+          updateButton();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        const refine = document.createElement('button');
+        refine.className = 'del';
+            refine.style.marginLeft = '8px';
+        refine.textContent = 'Дополнить во вкладке «Промпт»';
+        refine.addEventListener('click', () => {
+          setMode('prompt');
+          $('pIdea').value = ta.value + '\n\n';
+          $('pIdea').focus();
+          $('pIdea').setSelectionRange($('pIdea').value.length, $('pIdea').value.length);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        result.append(ta, copy, use, refine);
+      } catch (e) {
+        status.textContent = e.message || 'Не удалось составить промпт';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    return panel;
+  }
+
+  // ---- генерация ----
+
+  async function postForm(url, form) {
+    const resp = await fetch(url, { method: 'POST', body: form });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const msg = typeof data.detail === 'string' ? data.detail : 'Сервер вернул ошибку ' + resp.status;
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  function showResult({ imageSrc, videoSrc, hideOriginal }) {
+    resultImg.style.display = imageSrc ? '' : 'none';
+    resultVideo.style.display = videoSrc ? '' : 'none';
+    origFig.style.display = hideOriginal ? 'none' : '';
+    results.classList.toggle('single', !!hideOriginal);
+    if (imageSrc) { resultImg.src = imageSrc; download.href = imageSrc; download.download = 'edited.png'; }
+    if (videoSrc) { resultVideo.src = videoSrc; download.href = videoSrc; download.download = 'generated.mp4'; }
+    results.classList.add('show');
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  async function runImage() {
+    spinnerText.textContent = 'Нейросеть работает, обычно это занимает 10–60 секунд…';
+    const form = new FormData();
+    form.append('image', selectedFile);
+    form.append('prompt', promptEl.value.trim());
+    const data = await postForm('/api/edit', form);
+    showResult({ imageSrc: `data:${data.mime};base64,${data.image}` });
+  }
+
+  async function runVideo() {
+    spinnerText.textContent = 'Отправляем задачу…';
+    const useChar = videoSource === 'char';
+    const useEdit = videoSource === 'edit';
+    const form = new FormData();
+    form.append('prompt', promptEl.value.trim());
+    if (durationEl.value) form.append('duration', durationEl.value);
+    if ($('seedInp').value) form.append('seed', $('seedInp').value);
+    if ($('negPrompt').value.trim()) form.append('negative_prompt', $('negPrompt').value.trim());
+    if (useEdit) {
+      form.append('source_video', selectedVideo);
+      selectedCharIds().forEach(id => form.append('character_id', id));
+    } else if (useChar) {
+      selectedCharIds().forEach(id => form.append('character_id', id));
+    } else {
+      form.append('image', selectedFile);
+    }
+    const { id, seed } = await postForm('/api/video', form);
+    $('resultCap').textContent = seed ? `Результат (seed: ${seed})` : 'Результат';
+    const statusText = {
+      pending: 'В очереди…',
+      in_progress: 'Генерируем видео, обычно 1–5 минут…',
+    };
+    for (let i = 0; i < 240; i++) {  // до ~20 минут
+      await sleep(5000);
+      const resp = await fetch('/api/video/' + id);
+      const job = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(typeof job.detail === 'string' ? job.detail : 'Ошибка проверки статуса');
+      if (job.status === 'completed') {
+        showResult({ videoSrc: '/api/video/' + id + '/file', hideOriginal: useChar || useEdit });
+        return;
+      }
+      if (job.status === 'failed') {
+        let msg = job.error || 'Генерация не удалась';
+        if (/sensitive|content policy|moderation/i.test(msg)) {
+          msg += ' — модерация провайдера отклонила запрос (деньги не списаны). ' +
+            'Попробуйте переформулировать промпт, перевести его на английский ' +
+            'или сменить модель в .env: фильтры у моделей разные.';
+        }
+        throw new Error(msg);
+      }
+      spinnerText.textContent = statusText[job.status] || ('Статус: ' + job.status);
+    }
+    throw new Error('Не дождались результата — попробуйте позже');
+  }
+
+  goBtn.addEventListener('click', async () => {
+    hideError();
+    goBtn.disabled = true;
+    spinner.classList.add('show');
+    results.classList.remove('show');
+    try {
+      await (mode === 'image' ? runImage() : runVideo());
+    } catch (e) {
+      showError(e.message || 'Не удалось выполнить запрос');
+    } finally {
+      spinner.classList.remove('show');
+      updateButton();
+    }
+  });
+</script>
+</body>
+</html>
